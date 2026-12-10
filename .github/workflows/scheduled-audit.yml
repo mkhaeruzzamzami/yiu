@@ -1,0 +1,42 @@
+name: KHAEFLOW POS — Weekly Security & Dependency Audit
+
+on:
+  schedule:
+    # Every Monday at 02:00 UTC (09:00 WIB)
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scheduled_security_audit:
+    name: Scheduled Dependency & Secret Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository (Full History)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies (Lockfile)
+        run: npm ci
+
+      - name: Audit Production Dependencies (Fail on High/Critical)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Report Outdated Packages (Informational)
+        run: npm outdated || true
+
+      - name: Run Gitleaks Secret Scanner
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

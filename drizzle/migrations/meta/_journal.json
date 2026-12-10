@@ -1,0 +1,97 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1792187596932,
+      "tag": "0000_thick_vulture",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792187596933,
+      "tag": "0001_offline_stock_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792187596934,
+      "tag": "0002_p0e_workforce_payroll_schedules",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792187596935,
+      "tag": "0003_transaction_history_control",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792187596936,
+      "tag": "0004_security_token_version_and_pos_payment_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792187596937,
+      "tag": "0005_phase1_midtrans_subscription_invoices_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792187596938,
+      "tag": "0006_phase2_auth_refresh_tokens_and_pin_hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792187596939,
+      "tag": "0007_phase3_persistent_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792187596940,
+      "tag": "0008_phase4_db_source_of_truth_and_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792187596941,
+      "tag": "0009_subscription_invoices_legacy_columns_nullable",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792187596942,
+      "tag": "0010_phase6_append_only_audit_and_ops",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792187596943,
+      "tag": "0011_phase7_trial_guard_and_offline_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792187596944,
+      "tag": "0012_prep_ingredients_batch_recipe",
+      "breakpoints": true
+    }
+  ]
+}

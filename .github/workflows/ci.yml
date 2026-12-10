@@ -1,0 +1,216 @@
+name: KHAEFLOW POS — CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+      - staging
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  secret_scan:
+    name: Secret Scanning (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout Repository (Full History)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks Secret Scanner
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  lint_and_test:
+    name: Typecheck, Security Audit & Test Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    env:
+      NODE_ENV: test
+      JWT_SECRET: ci-test-jwt-secret-key-minimum-32-chars
+      SUPER_ADMIN_BOOTSTRAP_SECRET: ci-test-bootstrap-secret-16c
+      SENTRY_ENVIRONMENT: ci
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies (npm lockfile)
+        run: npm ci
+
+      - name: Audit Production Dependencies (Fail on High/Critical)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Run Strict TypeScript Static Typecheck (Lint)
+        run: npm run lint
+
+      - name: Verify Drizzle Migration Journal Integrity
+        run: node -e "const fs = require('fs'); const j = JSON.parse(fs.readFileSync('./drizzle/migrations/meta/_journal.json', 'utf8')); if (!Array.isArray(j.entries) || j.entries.length === 0) { throw new Error('Invalid Drizzle migration journal'); } console.log('Verified Drizzle migrations count:', j.entries.length);"
+
+      - name: Execute Automated Test Suite with Coverage Report
+        run: npm run test:ci
+
+  postgres_migration_and_rls:
+    name: PostgreSQL 16 Migrations, Schema & FORCE RLS Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: khaeflow_ci
+          POSTGRES_PASSWORD: khaeflow_ci_password
+          POSTGRES_DB: khaeflow_ci_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U khaeflow_ci -d khaeflow_ci_db"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://khaeflow_ci:khaeflow_ci_password@127.0.0.1:5432/khaeflow_ci_db
+      JWT_SECRET: ci-test-jwt-secret-key-minimum-32-chars
+      SUPER_ADMIN_BOOTSTRAP_SECRET: ci-test-bootstrap-secret-16c
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies (npm lockfile)
+        run: npm ci
+
+      - name: Apply All Drizzle SQL Migrations (0000-0010) on Live Postgres 16
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SELECT version();"
+          for sql_file in $(node -e "const j = require('./drizzle/migrations/meta/_journal.json'); console.log(j.entries.map(e => './drizzle/migrations/' + e.tag + '.sql').join('\n'));"); do
+            echo "Applying migration: $sql_file"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$sql_file"
+          done
+
+      - name: Verify pgcrypto, 30 Tables, Partial Shift Index, 28 FORCE RLS & Append-Only Audit Triggers
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "
+            DO \$\$
+            DECLARE
+              tbl_count integer;
+              rls_count integer;
+              trigger_count integer;
+              has_pgcrypto boolean;
+              has_shift_idx boolean;
+            BEGIN
+              SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pgcrypto') INTO has_pgcrypto;
+              IF NOT has_pgcrypto THEN
+                RAISE EXCEPTION 'Extension pgcrypto is missing';
+              END IF;
+
+              SELECT count(*) INTO tbl_count
+              FROM information_schema.tables
+              WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
+              IF tbl_count < 30 THEN
+                RAISE EXCEPTION 'Expected at least 30 tables in public schema, got %', tbl_count;
+              END IF;
+
+              SELECT count(*) INTO rls_count
+              FROM pg_class c
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+              WHERE n.nspname = 'public'
+                AND c.relkind = 'r'
+                AND c.relrowsecurity = true
+                AND c.relforcerowsecurity = true;
+              IF rls_count < 28 THEN
+                RAISE EXCEPTION 'Expected at least 28 tables with FORCE ROW LEVEL SECURITY, got %', rls_count;
+              END IF;
+
+              SELECT EXISTS (
+                SELECT 1 FROM pg_indexes
+                WHERE schemaname = 'public'
+                  AND indexname = 'idx_cash_shifts_one_open_per_employee_outlet'
+              ) INTO has_shift_idx;
+              IF NOT has_shift_idx THEN
+                RAISE EXCEPTION 'Partial unique index idx_cash_shifts_one_open_per_employee_outlet is missing';
+              END IF;
+
+              SELECT count(*) INTO trigger_count
+              FROM pg_trigger t
+              JOIN pg_class c ON c.oid = t.tgrelid
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+              WHERE n.nspname = 'public'
+                AND NOT t.tgisinternal
+                AND t.tgname IN ('trg_audit_logs_append_only', 'trg_transaction_audit_trails_append_only');
+              IF trigger_count < 2 THEN
+                RAISE EXCEPTION 'Expected 2 append-only audit triggers, got %', trigger_count;
+              END IF;
+
+              RAISE NOTICE 'Postgres 16 verification PASS: tables=%, force_rls=%, audit_triggers=%, pgcrypto=true, shift_idx=true', tbl_count, rls_count, trigger_count;
+            END
+            \$\$;
+          "
+
+  build_verification:
+    name: Production Bundle & Server Build Verification
+    needs:
+      - secret_scan
+      - lint_and_test
+      - postgres_migration_and_rls
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      NODE_ENV: production
+      VITE_APP_VERSION: ${{ github.sha }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies (npm lockfile)
+        run: npm ci
+
+      - name: Build Frontend SPA (Vite) & Backend Bundle (esbuild)
+        run: npm run build
+
+      - name: Verify Production Build Artifacts Exist
+        run: |
+          test -f dist/index.html
+          test -f dist/server.js
+          test -f dist/migrate.js
+          echo "Production artifacts verified: dist/index.html, dist/server.js, and dist/migrate.js are present."

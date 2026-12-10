@@ -1,0 +1,18 @@
+title = "KHAEFLOW POS Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow explicit Indonesian/CI non-secret placeholder tokens and synthetic test fixtures"
+paths = [
+  '''src/server/__tests__/.*'''
+]
+regexes = [
+  '''GANTI_DENGAN_[A-Z0-9_]+''',
+  '''ci-test-[a-z0-9-]+''',
+  '''khaeflow-test-only-[a-z0-9-]+''',
+  '''khaeflow_fase3_test_[a-z0-9_]+''',
+  '''snap_tok_[a-z0-9_]+''',
+  '''WrongPassAttempt_[0-9]+'''
+]

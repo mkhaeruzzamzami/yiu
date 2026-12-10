@@ -1,0 +1,252 @@
+@import "tailwindcss";
+
+/* Token warna: ubah nilai di :root (terang) dan [data-theme="dark"] untuk mengganti tema. */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-strong: var(--strong);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-on-panel: var(--on-panel);
+  --color-primary: var(--primary);
+  --color-brand: var(--brand);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-ok: var(--ok);
+  --color-ok-ink: var(--ok-ink);
+}
+
+@theme {
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.875rem;
+  --shadow-md: 0 1px 2px rgb(26 32 64 / 0.12);
+  --shadow-lg: 0 4px 12px rgb(26 32 64 / 0.14);
+  --shadow-xl: 0 8px 24px rgb(26 32 64 / 0.18);
+  --breakpoint-xs: 24rem;
+}
+
+/* Terang: pasir #D6C3AA, mauve #A38097, mint #94C1B4 */
+:root, #thermal-receipt {
+  color-scheme: light;
+  --canvas: #EFE6D9; --surface: #FBF7F1; --subtle: #E8DCCB;
+  --ink: #2E2433; --muted: #695568; --line: #D6C3AA; --strong: #2E2433;
+  --panel: #443143; --panel-2: #574055; --on-panel: #FBF7F1;
+  --primary: #765670; --brand: #765670;
+  --accent: #94C1B4; --accent-ink: #2F6B5C;
+  --warn: #8C5A1E; --danger: #9E2A2B; --danger-ink: #9E2A2B; --ok: #285E43; --ok-ink: #285E43;
+}
+/* Gelap: navy #1A2040, slate ungu #464059, ungu #6F5D95 */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #1A2040; --surface: #282C4C; --subtle: #343353;
+  --ink: #F1EEF8; --muted: #BCB5D1; --line: #464059; --strong: #A99BD0;
+  --panel: #464059; --panel-2: #565070; --on-panel: #F1EEF8;
+  --primary: #6F5D95; --brand: #C5B6EC;
+  --accent: #6F5D95; --accent-ink: #C5B6EC;
+  --warn: #8C5A1E; --danger: #A8383F; --danger-ink: #FFA8AE; --ok: #2F6B4F; --ok-ink: #8FD9B6;
+  --color-red-50: #3A2442; --color-red-100: #4A2848; --color-red-200: #6E3A57;
+  --color-amber-50: #3A3140; --color-amber-100: #4A3C43; --color-amber-200: #6B5547; --color-amber-300: #8A6E4D;
+  --color-emerald-50: #213A4A; --color-emerald-100: #274752; --color-emerald-200: #335F62;
+  --color-blue-200: #3E5286;
+}
+[data-theme="dark"] :is(.text-red-600,.text-red-700,.text-red-800,.text-red-900) { color: #FFA8AE; }
+[data-theme="dark"] :is(.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900,.text-amber-950) { color: #F2CC8F; }
+[data-theme="dark"] :is(.text-emerald-600,.text-emerald-700,.text-emerald-800,.text-emerald-900) { color: #8FD9B6; }
+
+/* Isi panel gelap dan bidang aksen otomatis memakai warna teks yang terbaca. */
+.bg-panel, .bg-panel-2 { --accent-ink: #A9D5C8; --ink: #FBF7F1; --muted: #D3C8D6; --brand: #E4CFE0; }
+[data-theme="dark"] :is(.bg-panel, .bg-panel-2) { --accent-ink: #D6C9F7; }
+.bg-surface, .bg-canvas, .bg-subtle { --accent-ink: #2F6B5C; --ink: #2E2433; --muted: #695568; --brand: #765670; }
+[data-theme="dark"] :is(.bg-surface, .bg-canvas, .bg-subtle) { --accent-ink: #C5B6EC; --ink: #F1EEF8; --muted: #BCB5D1; --brand: #C5B6EC; }
+.bg-accent { --ink: #1F2E2B; }
+.bg-accent.text-white { color: var(--ink); }
+[data-theme="dark"] .bg-accent { --ink: #FFFFFF; }
+
+h1, h2, h3 { font-family: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif; }
+
+@layer base {
+  :root {
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Safe Area Inset Helpers for Mobile PWA (iOS home bar & Android gesture bar) */
+.pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+}
+.bottom-safe {
+  bottom: env(safe-area-inset-bottom, 0px);
+}
+.bottom-above-nav {
+  bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Hide horizontal scrollbar cleanly on mobile/tablet tab strips */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Smooth Compositor-Only Modal & Overlay Entrance Keyframes */
+@keyframes kflowFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kflowZoomIn95 {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes kflowSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-in.fade-in {
+  animation: kflowFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-in.zoom-in-95 {
+  animation: kflowZoomIn95 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-in.slide-up {
+  animation: kflowSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-in.fade-in,
+  .animate-in.zoom-in-95 {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Print Receipt Styles (Thermal 58mm / 80mm format) */
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    overflow: visible !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #thermal-receipt,
+  #thermal-receipt * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .receipt-print-modal-root,
+  .receipt-print-modal-root * {
+    overflow: visible !important;
+    max-height: none !important;
+    transform: none !important;
+    animation: none !important;
+    box-shadow: none !important;
+  }
+  #thermal-receipt {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 72mm;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 2mm !important;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    line-height: 1.25;
+    color: black !important;
+    background: white !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+  #thermal-receipt img {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #thermal-receipt[data-paper-width="58mm"] {
+    width: 48mm;
+    font-size: 10px;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(163, 128, 151, 0.05);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(163, 128, 151, 0.2);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(163, 128, 151, 0.4);
+}
+
+/* Teks di atas foto hero selalu berada di latar gelap. */
+:root .hero-copy { --accent-ink: #C7E3DB; }

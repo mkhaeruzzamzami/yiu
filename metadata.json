@@ -1,0 +1,8 @@
+{
+  "name": "KHAEFLOW - Coffee Shop POS & SaaS Management",
+  "description": "Platform SaaS POS dan manajemen operasional coffee shop multi-tenant, offline-first PWA, dengan kontrol shift kasir, manajemen resep & HPP, inventaris, absensi & payroll, serta remote monitoring Owner.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

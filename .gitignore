@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Google AI Studio internal cache & attachments
+.aistudio/
+
+# Temporary AI Audit, Regression, & Simulation Artifacts
+**/P0-I*.md
+**/P0-I*.sql
